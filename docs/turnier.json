@@ -1,15 +1,104 @@
 {
   "teams": {
-    "a1":"JMJ", "a2":"Drei Chinesen und ein Inder",
-    "a3":"Drei Engel für Kati", "a4":"Lord of Strings",
-    "a5":"Voltaren", "a6":"Team 太高 了 deutsche Kartoffeln",
-    "a7":"Team 太高 了 asiatische Reisfraktion", "a8":"Dopple Süß",
-    "b1":"Be Better", "b2":"无言以队", "b3":"FTM Süd Thailand",
-    "b4":"DanDrea", "b5":"Yuhao Li"
+    "a1": "JMJ",
+    "a2": "Drei Chinesen und ein Inder",
+    "a3": "Drei Engel für Kati",
+    "a4": "Lord of Strings",
+    "a5": "Voltaren",
+    "a6": "Team 太高 了 deutsche Kartoffeln",
+    "a7": "Team 太高 了 asiatische Reisfraktion",
+    "a8": "Dopple Süß",
+    "b1": "Be Better",
+    "b2": "无言以队",
+    "b3": "FTM Süd Thailand",
+    "b4": "DanDrea",
+    "b5": "Yuhao Li"
   },
-  "draw": {"A1":[], "A2":[]},
+  "draw": {
+    "A1": [],
+    "A2": []
+  },
   "tieOrder": {},
-  "locations": {},
+  "locations": {
+    "A1-01": {
+      "court": "1"
+    },
+    "A1-02": {
+      "court": "2"
+    },
+    "A1-03": {
+      "court": "1"
+    },
+    "A1-04": {
+      "court": "2"
+    },
+    "A1-05": {
+      "court": "1"
+    },
+    "A1-06": {
+      "court": "2"
+    },
+    "A2-01": {
+      "court": "4"
+    },
+    "A2-02": {
+      "court": "5"
+    },
+    "A2-03": {
+      "court": "4"
+    },
+    "A2-04": {
+      "court": "5"
+    },
+    "A2-05": {
+      "court": "4"
+    },
+    "A2-06": {
+      "court": "5"
+    },
+    "B-01": {
+      "court": "7"
+    },
+    "B-02": {
+      "court": "8"
+    },
+    "B-03": {
+      "court": "7"
+    },
+    "B-04": {
+      "court": "8"
+    },
+    "B-05": {
+      "court": "7"
+    },
+    "B-06": {
+      "court": "8"
+    },
+    "B-07": {
+      "court": "7"
+    },
+    "B-08": {
+      "court": "8"
+    },
+    "B-09": {
+      "court": "7"
+    },
+    "B-10": {
+      "court": "8"
+    },
+    "HF1": {
+      "court": "4"
+    },
+    "HF2": {
+      "court": "5"
+    },
+    "FIN": {
+      "court": "4"
+    },
+    "P3": {
+      "court": "6"
+    }
+  },
   "results": {},
-  "updatedAt": null
+  "updatedAt": "2026-12-03T22:51:43.425Z"
 }
