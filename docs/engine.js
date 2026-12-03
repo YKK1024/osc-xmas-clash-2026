@@ -1,0 +1,117 @@
+export const stages=['A1','A2','B'];
+export const knockout=['HF1','HF2','FIN','P3'];
+export function roundRobin(group, slots) {
+  let a=[...slots]; if(a.length%2) a.push(null);
+  const items=[];
+  for(let r=1;r<a.length;r++){
+    let bye=a.find((val,i)=>val && a[a.length-1-i]===null);
+    for(let i=0;i<a.length/2;i++){
+      const home=a[i], away=a[a.length-1-i]; if(!home||!away) continue;
+      items.push({id:group+'-'+String(items.length+1).padStart(2,'0'),group,round:r,home,away,bye:bye||null});
+    }
+    a=[a[0],a.at(-1),...a.slice(1,-1)];
+  }
+  return items;
+}
+export function score(input) {
+  if(!Array.isArray(input)||input.length!==3) throw Error('HD, MX 1 und MX 2 erwartet.');
+  let ml=0,mr=0,sl=0,sr=0,pl=0,pr=0;
+  let entered=0;
+  for(const entry of input){
+    if(entry==null||entry==='') continue;
+    if(typeof entry!=='string') throw Error('Satzstände als Text erwartet.');
+    const sets=entry.trim().split(/\s+/);
+    if(sets.length<2||sets.length>3) throw Error('Pro Doppel sind zwei oder drei Sätze nötig.');
+    let al=0,ar=0;
+    for(const s of sets){
+      if(al===2||ar===2) throw Error('Das Doppel ist bereits entschieden.');
+      const m=/^(\d{1,2}):(\d{1,2})$/.exec(s);
+      if(!m) throw Error('Satzstand muss z. B. 21:18 lauten.');
+      const a=Number(m[1]), b=Number(m[2]), high=Math.max(a,b), low=Math.min(a,b);
+      const ok=(high===21&&low<=19)||(high>=22&&high<=29&&high-low===2)||(high===30&&(low===28||low===29));
+      if(!ok) throw Error('Ungültiger Satzstand: '+s);
+      a>b?al++:ar++; pl+=a;pr+=b;
+    }
+    if(Math.max(al,ar)!==2) throw Error('Es fehlen Sätze bis zum zweiten Satzgewinn.');
+    al>ar?ml++:mr++;sl+=al;sr+=ar;entered++;
+  }
+  return {ml,mr,sl,sr,pl,pr,entered,complete:entered===3,winner:entered<3?null:ml>mr?'home':'away'};
+}
+function buckets(list,compare){
+  const sorted=[...list].sort(compare),out=[];
+  for(const x of sorted){
+    if(!out.length||compare(out.at(-1)[0],x)!==0) out.push([x]); else out.at(-1).push(x);
+  }
+  return out;
+}
+function standings(slots,matches,reviewOrder,ready) {
+  const stat=Object.fromEntries(slots.map(id=>[id,{id,n:0,w:0,l:0,d:0,s:0,p:0}]));
+  for(const m of matches.filter(x=>x.score?.complete)){
+    const z=m.score, l=stat[m.home],r=stat[m.away];
+    l.n++;r.n++;if(z.winner==='home'){l.w++;r.l++;}else{r.w++;l.l++;}
+    for(const [key,d] of [['d',z.ml-z.mr],['s',z.sl-z.sr],['p',z.pl-z.pr]]){l[key]+=d;r[key]-=d;}
+  }
+  const done=ready&&matches.every(m=>m.score?.complete);
+  const ordered=[];
+  for(const tied of buckets(Object.values(stat),(a,b)=>b.w-a.w)){
+    const direct=tied.length===2&&matches.find(m=>m.score?.complete&&tied.some(t=>t.id===m.home)&&tied.some(t=>t.id===m.away));
+    if(direct){ordered.push([stat[direct[direct.score.winner]]],[stat[direct[direct.score.winner==='home'?'away':'home']]]);continue;}
+    for(const sub of buckets(tied,(a,b)=>b.d-a.d||b.s-a.s||b.p-a.p)){
+      if(done&&sub.length>1&&sub.every(t=>reviewOrder.includes(t.id))){
+        for(const x of sub.sort((a,b)=>reviewOrder.indexOf(a.id)-reviewOrder.indexOf(b.id))) ordered.push([x]);
+      }else ordered.push(sub);
+    }
+  }
+  const rankings=[];let rank=1;
+  for(const sub of ordered){for(const x of sub)rankings.push({...x,rank,tied:sub.length>1});rank+=sub.length;}
+  return {done,rankings,pending:done&&rankings.some(x=>x.tied)};
+}
+export function model(d){
+  const teams=d.teams||{}, draw=d.draw||{}, bad=[], out={teams,matches:[],groups:{},bad,knockout:[],podiumA:[],podiumB:[]};
+  const sourceA=Object.keys(teams).filter(k=>/^a[1-8]$/.test(k)), sourceB=Object.keys(teams).filter(k=>/^b[1-5]$/.test(k));
+  if(sourceA.length!==8||sourceB.length!==5||Object.values(teams).some(x=>typeof x!=='string'||!x.trim())) throw Error('13 gültige Mannschaftsnamen sind erforderlich.');
+  const drawn=[...(draw.A1||[]),...(draw.A2||[])];
+  const drawOK=draw.A1?.length===4&&draw.A2?.length===4&&new Set(drawn).size===8&&drawn.every(t=>sourceA.includes(t));
+  if(drawn.length&&!drawOK) bad.push('A: Die Auslosung muss acht verschiedene Teams enthalten.');
+  let used=new Set();
+  function add(m, playable=true){
+    const info=d.locations?.[m.id]||{};
+    m.time=typeof info.time==='string'?info.time:'';
+    m.court=typeof info.court==='string'?info.court:'';
+    const result=d.results?.[m.id];
+    if(result){
+      used.add(m.id);
+      try {
+        if(!playable) throw Error('Teams stehen noch nicht fest.');
+        if(result.teams?.[0]!==m.home||result.teams?.[1]!==m.away) throw Error('Team-IDs/Reihenfolge passen nicht zur Begegnung.');
+        m.score=score(result.sets);m.sets=result.sets;
+      }catch(e){bad.push(m.id+': '+e.message);m.error=true;}
+    }
+    out.matches.push(m);return m;
+  }
+  for(const group of stages){
+    const ready=group==='B'||drawOK;
+    const slots=group==='B'?sourceB.sort():drawOK?draw[group]:[1,2,3,4].map(n=>group+'.'+n);
+    const matches=roundRobin(group,slots).map(m=>add(m,ready));
+    const tiebreak=d.tieOrder?.[group];
+    const reviewOrder=Array.isArray(tiebreak)&&new Set(tiebreak).size===tiebreak.length&&tiebreak.every(x=>slots.includes(x))?tiebreak:[];
+    if(tiebreak&&(!reviewOrder.length||tiebreak.length>slots.length)) bad.push(group+': Ungültige Stichentscheid-Reihenfolge.');
+    out.groups[group]={...standings(slots,matches,reviewOrder,ready),slots,matches,ready};
+  }
+  const seed=(g,n)=>{const a=out.groups[g];const t=a.rankings.find(x=>x.rank===n);return a.done&&t&&!t.tied?t.id:null;};
+  const k=(id,home,away,homeFallback,awayFallback)=>{
+    const m=add({id,group:'KO',home,away,homeFallback,awayFallback},!!home&&!!away);
+    m.winner=m.score?.winner?m[m.score.winner]:null;
+    m.loser=m.score?.winner?m[m.score.winner==='home'?'away':'home']:null;
+    out.knockout.push(m);return m;
+  };
+  const h1=k('HF1',seed('A1',1),seed('A2',2),'1. A1','2. A2');
+  const h2=k('HF2',seed('A2',1),seed('A1',2),'1. A2','2. A1');
+  const f=k('FIN',h1.winner,h2.winner,'Sieger HF 1','Sieger HF 2');
+  const p=k('P3',h1.loser,h2.loser,'Verlierer HF 1','Verlierer HF 2');
+  if(f.winner)out.podiumA=[f.winner,f.loser,p.winner].filter(Boolean);
+  const b=out.groups.B;
+  if(b.done)out.podiumB=[1,2,3].map(n=>b.rankings.find(x=>x.rank===n&&!x.tied)?.id||null);
+  for(const x of Object.keys(d.results||{})) if(!used.has(x))bad.push(x+': Unbekannte Spiel-ID.');
+  return out;
+}
