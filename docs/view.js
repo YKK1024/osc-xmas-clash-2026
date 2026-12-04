@@ -15,8 +15,8 @@ const english={
   " · Spielfrei (Freilos)": " · Bye",
   "Ergebnis wird geprüft": "Result under review",
   "Satzstände": "Set scores",
-  "Zwischenstand · Satzstände": "In progress · Set scores",
-  "HD": "MD",
+  "Zwischenstand": "In progress",
+  "Herrendoppel": "Men’s doubles",
   "Platz": "Rank",
   "Gespielt": "Played",
   "Siege": "Wins",
@@ -106,7 +106,15 @@ function game(m,name){
   }
   x.append(v);
   if(m.error) x.append(h('div',t('Ergebnis wird geprüft'),'ties'));
-  if(z?.entered){const d=h('details');d.dataset.disclosure=m.id;d.append(h('summary',z.complete?t('Satzstände'):t('Zwischenstand · Satzstände')));const l=h('p');[[1,'MX 1'],[0,t('HD')],[2,'MX 2']].forEach(([i,label])=>{l.append(h('span',label+': '+(m.sets[i]||'—')),h('br'));});d.append(l);x.append(d);}
+  if(m.home&&m.away){
+    if(z?.entered&&!z.complete) x.append(h('p',t('Zwischenstand'),'muted score-progress'));
+    const sets=h('dl',null,'set-scores');
+    sets.setAttribute('aria-label',t('Satzstände'));
+    for(const [index,label] of [[1,'Mixed 1'],[0,t('Herrendoppel')],[2,'Mixed 2']]){
+      sets.append(h('dt',label),h('dd',m.sets?.[index]||'—'));
+    }
+    x.append(sets);
+  }
   return x;
 }
 function rankingsTable(group, rankings, played, name){
