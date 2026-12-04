@@ -1,5 +1,5 @@
-export const stages=['A1','A2','B'];
-export const knockout=['HF1','HF2','FIN','P3'];
+export const stages=['A1','A2','B1','B2','B'];
+export const knockout=['HF1','HF2','FIN','P3','B-HF1','B-HF2','B-FIN','B-P3'];
 export function roundRobin(group, slots) {
   let a=[...slots]; if(a.length%2) a.push(null);
   const items=[];
@@ -8,7 +8,7 @@ export function roundRobin(group, slots) {
     for(let i=0;i<a.length/2;i++){
       const home=a[i], away=a[a.length-1-i];
       const isBye=!home||!away;
-      if(group==='B'&&isBye) continue;
+      if(group.startsWith('B')&&isBye) continue;
       items.push({id:group+'-'+String(items.length+1).padStart(2,'0'),group,round:r,home,away,bye:bye||null,isBye});
     }
     a=[a[0],a.at(-1),...a.slice(1,-1)];
@@ -70,12 +70,17 @@ function standings(slots,matches,reviewOrder,ready) {
 }
 export function model(d){
   const teams=d.teams||{}, draw=d.draw||{}, bad=[], out={teams,matches:[],groups:{},bad,knockout:[],podiumA:[],podiumB:[]};
-  const sourceA=Object.keys(teams).filter(k=>/^a[1-8]$/.test(k)), sourceB=Object.keys(teams).filter(k=>/^b[1-5]$/.test(k));
-  if(![7,8].includes(sourceA.length)||sourceB.length!==5||Object.values(teams).some(x=>typeof x!=='string'||!x.trim())) throw Error('Klasse A benötigt sieben oder acht Teams, Klasse B fünf Teams.');
+  const sourceA=Object.keys(teams).filter(k=>/^a[1-8]$/.test(k)), sourceB=Object.keys(teams).filter(k=>/^b[1-6]$/.test(k)).sort();
+  if(![7,8].includes(sourceA.length)||!Array.from({length:5},(_,i)=>'b'+(i+1)).every(id=>sourceB.includes(id))||Object.values(teams).some(x=>typeof x!=='string'||!x.trim())) throw Error('Klasse A benötigt sieben oder acht Teams, Klasse B fünf oder sechs Teams.');
   const aDraw=stages.slice(0,2).map(group=>Array.isArray(draw[group])?draw[group]:[]);
   const drawn=aDraw.flat();
   const drawOK=aDraw.every(slots=>slots.length>=3&&slots.length<=4)&&drawn.length===sourceA.length&&new Set(drawn).size===sourceA.length&&drawn.every(t=>sourceA.includes(t));
   if(drawn.length&&!drawOK) bad.push('A: Die Auslosung muss alle gemeldeten Teams einmal auf zwei Gruppen mit je drei oder vier Teams verteilen.');
+  const splitB=sourceB.length===6;
+  const bDraw=['B1','B2'].map(group=>Array.isArray(draw[group])?draw[group]:[]);
+  const bTeams=bDraw.flat();
+  const bDrawOK=bDraw.every(slots=>slots.length===3)&&new Set(bTeams).size===6&&bTeams.every(t=>sourceB.includes(t));
+  if(splitB&&bTeams.length&&!bDrawOK) bad.push('B: Die Auslosung muss sechs verschiedene Teams auf zwei Dreiergruppen verteilen.');
   let used=new Set();
   function add(m, playable=true){
     const info=d.locations?.[m.id]||{};
@@ -93,9 +98,11 @@ export function model(d){
     }
     out.matches.push(m);return m;
   }
-  for(const group of stages){
-    const ready=group==='B'||drawOK;
-    const slots=group==='B'?sourceB.sort():drawOK?draw[group]:[1,2,3,4].map(n=>group+'.'+n);
+  for(const group of splitB?stages.slice(0,4):['A1','A2','B']){
+    const regroupedB=group==='B1'||group==='B2';
+    const ready=group==='B'||(regroupedB?bDrawOK:drawOK);
+    const count=regroupedB?3:4;
+    const slots=group==='B'?sourceB:ready?draw[group]:Array.from({length:count},(_,i)=>group+'.'+(i+1));
     const matches=roundRobin(group,slots).map(m=>add(m,ready));
     const tiebreak=d.tieOrder?.[group];
     const reviewOrder=Array.isArray(tiebreak)&&new Set(tiebreak).size===tiebreak.length&&tiebreak.every(x=>slots.includes(x))?tiebreak:[];
@@ -104,8 +111,8 @@ export function model(d){
     out.groups[group]={...standings(slots,playedMatches,reviewOrder,ready),slots,matches,ready,total:playedMatches.length};
   }
   const seed=(g,n)=>{const a=out.groups[g];const t=a.rankings.find(x=>x.rank===n);return a.done&&t&&!t.tied?t.id:null;};
-  const k=(id,home,away,homeFallback,awayFallback)=>{
-    const m=add({id,group:'KO',home,away,homeFallback,awayFallback},!!home&&!!away);
+  const k=(id,home,away,homeFallback,awayFallback,group='KO')=>{
+    const m=add({id,group,home,away,homeFallback,awayFallback},!!home&&!!away);
     m.winner=m.score?.winner?m[m.score.winner]:null;
     m.loser=m.score?.winner?m[m.score.winner==='home'?'away':'home']:null;
     out.knockout.push(m);return m;
@@ -115,8 +122,15 @@ export function model(d){
   const f=k('FIN',h1.winner,h2.winner,'Sieger HF 1','Sieger HF 2');
   const p=k('P3',h1.loser,h2.loser,'Verlierer HF 1','Verlierer HF 2');
   if(f.winner||p.winner)out.podiumA=[f.winner,f.loser,p.winner];
-  const b=out.groups.B;
-  if(b.done)out.podiumB=[1,2,3].map(n=>b.rankings.find(x=>x.rank===n&&!x.tied)?.id||null);
+  if(splitB){
+    const first=k('B-HF1',seed('B1',1),seed('B2',2),'1. B1','2. B2','B-KO');
+    const second=k('B-HF2',seed('B2',1),seed('B1',2),'1. B2','2. B1','B-KO');
+    const final=k('B-FIN',first.winner,second.winner,'Sieger B-HF1','Sieger B-HF2','B-KO');
+    const third=k('B-P3',first.loser,second.loser,'Verlierer B-HF1','Verlierer B-HF2','B-KO');
+    if(final.winner||third.winner)out.podiumB=[final.winner,final.loser,third.winner];
+  }else if(out.groups.B.done){
+    out.podiumB=[1,2,3].map(n=>out.groups.B.rankings.find(x=>x.rank===n&&!x.tied)?.id||null);
+  }
   for(const x of Object.keys(d.results||{})) if(!used.has(x))bad.push(x+': Unbekannte Spiel-ID.');
   return out;
 }

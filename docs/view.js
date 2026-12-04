@@ -1,13 +1,13 @@
-import {model} from './engine.js?v=matchday-check';
+import {model} from './engine.js?v=b-groups';
 const root=document.querySelector('#output'), status=document.querySelector('#status');
 const h=(tag,value,cls)=>{let e=document.createElement(tag);if(value!=null)e.textContent=value;if(cls)e.className=cls;return e;};
 const signed=n=>n>0?'+'+n:String(n);
-const labels={A1:'Klasse A · Gruppe A1',A2:'Klasse A · Gruppe A2',B:'Klasse B · Jeder gegen jeden'};
+const labels={A1:'Klasse A · Gruppe A1',A2:'Klasse A · Gruppe A2',B1:'Klasse B · Gruppe B1',B2:'Klasse B · Gruppe B2',B:'Klasse B · Jeder gegen jeden'};
 const koNames={HF1:'Halbfinale 1',HF2:'Halbfinale 2',FIN:'Finale',P3:'Spiel um Platz 3'};
 function tSection(id,tag,title){let x=h('section',null,'panel');x.id=id;x.append(h('div',tag,'tag'),h('h2',title));return x;}
 function game(m,name){
   let x=h('article',null,'match');const when=[m.time,m.court&&'Feld '+m.court].filter(Boolean).join(' · ');
-  x.append(h('div',(m.round?'Runde '+m.round:koNames[m.id])+' · '+m.id+(when?' · '+when:''),'round'));
+  x.append(h('div',(m.round?'Runde '+m.round:koNames[m.id.replace(/^B-/,'')])+' · '+m.id+(when?' · '+when:''),'round'));
   if(m.isBye){
     x.append(h('p',name(m.bye)+' · Spielfrei (Freilos)','muted'));
     return x;
@@ -82,12 +82,23 @@ function draw(d){
     for(const [g,ids] of [['A',m.podiumA],['B',m.podiumB]])ids.forEach((id,i)=>{if(id)row.append(h('p','Klasse '+g+' · '+(i+1)+'. '+name(id)));}); p.append(row);children.push(p);
   }
   if(!m.groups.A1.ready){const p=tSection('meldung','KLASSE A','Gemeldete Teams');p.append(h('p','Beim Check-in wird ausgelost, welche Gruppe drei und welche vier Teams hat. Die drei Begegnungen mit dem freien Platz entfallen.','muted'));const ul=h('ul');for(const id of Object.keys(m.teams).filter(k=>k.startsWith('a')))ul.append(h('li',name(id)));p.append(ul);children.push(p);}
-  for(const group of ['A1','A2','KO','B']){
-    if(group==='KO'){
-      const a=tSection('ko','FINALE','Klasse A · K.-o.-Runde');
-      const list=h('div',null,'matchlist'); for(const x of m.knockout)list.append(game(x,name));a.append(list);children.push(a);continue;
+  if(m.groups.B1&&!m.groups.B1.ready){
+    const registered=tSection('meldung-b','KLASSE B','Gemeldete Teams');
+    registered.append(h('p','Die Gruppeneinteilung für B1 und B2 steht noch aus.','muted'));
+    const list=h('ul');
+    for(const id of Object.keys(m.teams).filter(k=>k.startsWith('b'))) list.append(h('li',name(id)));
+    registered.append(list);children.push(registered);
+  }
+  const sections=m.groups.B1?['A1','A2','KO','B1','B2','B-KO']:['A1','A2','KO','B'];
+  for(const group of sections){
+    if(group.endsWith('KO')){
+      const isB=group==='B-KO';
+      const a=tSection(group.toLowerCase(),'FINALE','Klasse '+(isB?'B':'A')+' · K.-o.-Runde');
+      const list=h('div',null,'matchlist');
+      for(const x of m.knockout.filter(match=>match.group===group)) list.append(game(x,name));
+      a.append(list);children.push(a);continue;
     }
-    const a=tSection(group.toLowerCase(),group==='B'?'LIGA':'GRUPPENPHASE',labels[group]); const g=m.groups[group], n=g.matches.filter(x=>x.score?.complete).length;
+    const a=tSection(group==='B1'?'b':group.toLowerCase(),group==='B'?'LIGA':'GRUPPENPHASE',labels[group]); const g=m.groups[group], n=g.matches.filter(x=>x.score?.complete).length;
     const phase=g.pending?'':g.done?' · Gruppenphase beendet':!g.ready?' · Auslosung ausstehend':' · vorläufig';
     a.append(h('p',n+' / '+g.total+' Teamduelle abgeschlossen'+phase,'muted'));
     if(g.pending){
@@ -98,7 +109,7 @@ function draw(d){
     if(g.ready) a.append(...rankingsTable(group,g.rankings,n,name));
     a.append(h('h3','Begegnungen'));const matches=h('div',null,'matchlist');
     for(const x of g.matches)matches.append(game(x,name));a.append(matches);
-    if(group==='B'){
+    if(group.startsWith('B')&&g.ready){
       const byes=[...new Map(g.matches.map(x=>[x.round,x.bye])).entries()].filter(([,t])=>t);
       a.append(h('p','Spielfrei: '+byes.map(([r,t])=>'R'+r+' '+name(t)).join(' · '),'muted'));
     }
