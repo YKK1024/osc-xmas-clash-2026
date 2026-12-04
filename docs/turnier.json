@@ -82,13 +82,13 @@
       "court": "5"
     },
     "B1-01": {
-      "court": "7"
+      "court": "2"
     },
     "B1-02": {
-      "court": "7"
+      "court": "2"
     },
     "B1-03": {
-      "court": "7"
+      "court": "2"
     },
     "B2-01": {
       "court": "8"
@@ -103,15 +103,15 @@
       "court": "6"
     },
     "B-HF2": {
-      "court": "7"
+      "court": "2"
     },
     "B-FIN": {
       "court": "6"
     },
     "B-P3": {
-      "court": "7"
+      "court": "2"
     }
   },
   "results": {},
-  "updatedAt": "2026-12-04T23:10:15.016Z"
+  "updatedAt": "2026-12-04T23:11:18.905Z"
 }
