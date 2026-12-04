@@ -18,7 +18,7 @@ function game(m,name){
   }
   x.append(v);
   if(m.error) x.append(h('div','Ergebnis wird geprüft','ties'));
-  if(z?.entered){const d=h('details');d.dataset.disclosure=m.id;d.append(h('summary',z.complete?'Satzstände':'Zwischenstand · Satzstände'));const l=h('p');['HD','MX 1','MX 2'].forEach((label,i)=>{l.append(h('span',label+': '+(m.sets[i]||'—')),h('br'));});d.append(l);x.append(d);}
+  if(z?.entered){const d=h('details');d.dataset.disclosure=m.id;d.append(h('summary',z.complete?'Satzstände':'Zwischenstand · Satzstände'));const l=h('p');[[1,'MX 1'],[0,'HD'],[2,'MX 2']].forEach(([i,label])=>{l.append(h('span',label+': '+(m.sets[i]||'—')),h('br'));});d.append(l);x.append(d);}
   return x;
 }
 function rankingsTable(group, rankings, played, name){
