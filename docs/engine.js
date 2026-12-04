@@ -30,7 +30,7 @@ export function score(input) {
       const m=/^(\d{1,2}):(\d{1,2})$/.exec(s);
       if(!m) throw Error('Satzstand muss z. B. 21:18 lauten.');
       const a=Number(m[1]), b=Number(m[2]), high=Math.max(a,b), low=Math.min(a,b);
-      const ok=(high===21&&low<=19)||(high>=22&&high<=29&&high-low===2)||(high===30&&(low===28||low===29));
+      const ok=(high===21&&low<=19)||(high>=22&&high<=26&&high-low===2)||(high===27&&(low===25||low===26));
       if(!ok) throw Error('Ungültiger Satzstand: '+s);
       a>b?al++:ar++; pl+=a;pr+=b;
     }

@@ -1,4 +1,4 @@
-import {model} from './engine.js?v=draw-4-3';
+import {model} from './engine.js?v=score-27';
 const root=document.querySelector('#output'), status=document.querySelector('#status');
 const h=(tag,value,cls)=>{let e=document.createElement(tag);if(value!=null)e.textContent=value;if(cls)e.className=cls;return e;};
 const signed=n=>n>0?'+'+n:String(n);
@@ -36,7 +36,7 @@ function draw(d){
       const list=h('div',null,'matchlist'); for(const x of m.knockout)list.append(game(x,name));a.append(list);children.push(a);continue;
     }
     const a=tSection(group.toLowerCase(),group==='B'?'LIGA':'GRUPPENPHASE',labels[group]); const g=m.groups[group], n=g.matches.filter(x=>x.score?.complete).length;
-    a.append(h('p',n+' / '+g.total+' Teamduelle abgeschlossen'+(g.pending?' · Gleichstand offen':g.done?' · Gruppenphase beendet':!g.ready?' · Auslosung ausstehend':' · vorläufig'),'muted'));
+    a.append(h('p',n+' / '+g.total+' Teamduelle abgeschlossen'+(g.pending?' · Entscheidungssatz im Herrendoppel offen':g.done?' · Gruppenphase beendet':!g.ready?' · Auslosung ausstehend':' · vorläufig'),'muted'));
     if(g.ready){
       const wrap=h('div',null,'tablewrap');wrap.tabIndex=0;wrap.setAttribute('role','region');wrap.setAttribute('aria-label','Tabelle '+group);
       const table=h('table');const thead=h('thead'), tr=h('tr');
