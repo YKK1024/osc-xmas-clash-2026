@@ -21,6 +21,56 @@ function game(m,name){
   if(z?.entered){const d=h('details');d.append(h('summary',z.complete?'Satzstände':'Zwischenstand · Satzstände'));const l=h('p');['HD','MX 1','MX 2'].forEach((label,i)=>{l.append(h('span',label+': '+(m.sets[i]||'—')),h('br'));});d.append(l);x.append(d);}
   return x;
 }
+function rankingsTable(group, rankings, played, name){
+  const columns=[
+    ['Platz', t=>played?t.rank+(t.tied?' =':''):'—'],
+    ['Team', t=>name(t.id)],
+    ['Gespielt', t=>t.n, true],
+    ['Siege', t=>t.w],
+    ['Niederlagen', t=>t.l, true],
+    ['Δ Doppel', t=>signed(t.d), true],
+    ['Δ Sätze', t=>signed(t.s), true],
+    ['Δ Punkte', t=>signed(t.p), true]
+  ];
+  const wrap=h('div',null,'tablewrap');
+  wrap.tabIndex=0;
+  wrap.setAttribute('role','region');
+  wrap.setAttribute('aria-label','Tabelle '+group);
+  const table=h('table',null,'standings');
+  const thead=h('thead'), header=h('tr');
+  for(const [label,, supplementary] of columns){
+    const cell=h('th',label,supplementary?'rank-extra':null);
+    cell.scope='col';
+    header.append(cell);
+  }
+  thead.append(header);
+  const body=h('tbody');
+  for(const team of rankings){
+    const row=h('tr');
+    for(const [,value,supplementary] of columns){
+      row.append(h('td',value(team),supplementary?'rank-extra':null));
+    }
+    body.append(row);
+  }
+  table.append(thead,body);
+  wrap.append(table);
+
+  const details=h('details',null,'standings-details');
+  details.append(h('summary','Weitere Tabellenwerte'));
+  for(const team of rankings){
+    const list=h('dl');
+    for(const [label,value,supplementary] of columns){
+      if(!supplementary) continue;
+      const item=h('div');
+      item.append(h('dt',label),h('dd',value(team)));
+      list.append(item);
+    }
+    const block=h('div',null,'standings-team-details');
+    block.append(h('p',name(team.id)),list);
+    details.append(block);
+  }
+  return [wrap,details];
+}
 function draw(d){
   const m=model(d), name=id=>m.teams[id]||id;
   const children=[];
@@ -36,14 +86,14 @@ function draw(d){
       const list=h('div',null,'matchlist'); for(const x of m.knockout)list.append(game(x,name));a.append(list);children.push(a);continue;
     }
     const a=tSection(group.toLowerCase(),group==='B'?'LIGA':'GRUPPENPHASE',labels[group]); const g=m.groups[group], n=g.matches.filter(x=>x.score?.complete).length;
-    a.append(h('p',n+' / '+g.total+' Teamduelle abgeschlossen'+(g.pending?' · Entscheidungssatz im Herrendoppel offen':g.done?' · Gruppenphase beendet':!g.ready?' · Auslosung ausstehend':' · vorläufig'),'muted'));
-    if(g.ready){
-      const wrap=h('div',null,'tablewrap');wrap.tabIndex=0;wrap.setAttribute('role','region');wrap.setAttribute('aria-label','Tabelle '+group);
-      const table=h('table');const thead=h('thead'), tr=h('tr');
-      for(const label of ['Platz','Team','Gespielt','Siege','Niederlagen','Δ Doppel','Δ Sätze','Δ Punkte']){const c=h('th',label);c.scope='col';tr.append(c);}thead.append(tr);table.append(thead);
-      const body=h('tbody');
-      for(const t of g.rankings){const tr=h('tr');for(const v of [n?(t.rank+(t.tied?' =':'')):'—',name(t.id),t.n,t.w,t.l,signed(t.d),signed(t.s),signed(t.p)])tr.append(h('td',v));body.append(tr);}table.append(body);wrap.append(table);a.append(wrap);
+    const phase=g.pending?'':g.done?' · Gruppenphase beendet':!g.ready?' · Auslosung ausstehend':' · vorläufig';
+    a.append(h('p',n+' / '+g.total+' Teamduelle abgeschlossen'+phase,'muted'));
+    if(g.pending){
+      const notice=h('p','Entscheidungssatz im Herrendoppel offen','tie-notice');
+      notice.setAttribute('role','status');
+      a.append(notice);
     }
+    if(g.ready) a.append(...rankingsTable(group,g.rankings,n,name));
     a.append(h('h3','Begegnungen'));const matches=h('div',null,'matchlist');
     for(const x of g.matches)matches.append(game(x,name));a.append(matches);
     if(group==='B'){
