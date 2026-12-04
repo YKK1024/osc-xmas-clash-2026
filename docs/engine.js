@@ -114,7 +114,7 @@ export function model(d){
   const h2=k('HF2',seed('A2',1),seed('A1',2),'1. A2','2. A1');
   const f=k('FIN',h1.winner,h2.winner,'Sieger HF 1','Sieger HF 2');
   const p=k('P3',h1.loser,h2.loser,'Verlierer HF 1','Verlierer HF 2');
-  if(f.winner)out.podiumA=[f.winner,f.loser,p.winner].filter(Boolean);
+  if(f.winner||p.winner)out.podiumA=[f.winner,f.loser,p.winner];
   const b=out.groups.B;
   if(b.done)out.podiumB=[1,2,3].map(n=>b.rankings.find(x=>x.rank===n&&!x.tied)?.id||null);
   for(const x of Object.keys(d.results||{})) if(!used.has(x))bad.push(x+': Unbekannte Spiel-ID.');

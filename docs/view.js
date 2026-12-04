@@ -1,4 +1,4 @@
-import {model} from './engine.js?v=score-27';
+import {model} from './engine.js?v=matchday-check';
 const root=document.querySelector('#output'), status=document.querySelector('#status');
 const h=(tag,value,cls)=>{let e=document.createElement(tag);if(value!=null)e.textContent=value;if(cls)e.className=cls;return e;};
 const signed=n=>n>0?'+'+n:String(n);
@@ -18,7 +18,7 @@ function game(m,name){
   }
   x.append(v);
   if(m.error) x.append(h('div','Ergebnis wird geprüft','ties'));
-  if(z?.entered){const d=h('details');d.append(h('summary',z.complete?'Satzstände':'Zwischenstand · Satzstände'));const l=h('p');['HD','MX 1','MX 2'].forEach((label,i)=>{l.append(h('span',label+': '+(m.sets[i]||'—')),h('br'));});d.append(l);x.append(d);}
+  if(z?.entered){const d=h('details');d.dataset.disclosure=m.id;d.append(h('summary',z.complete?'Satzstände':'Zwischenstand · Satzstände'));const l=h('p');['HD','MX 1','MX 2'].forEach((label,i)=>{l.append(h('span',label+': '+(m.sets[i]||'—')),h('br'));});d.append(l);x.append(d);}
   return x;
 }
 function rankingsTable(group, rankings, played, name){
@@ -56,6 +56,7 @@ function rankingsTable(group, rankings, played, name){
   wrap.append(table);
 
   const details=h('details',null,'standings-details');
+  details.dataset.disclosure=group;
   details.append(h('summary','Weitere Tabellenwerte'));
   for(const team of rankings){
     const list=h('dl');
@@ -73,6 +74,7 @@ function rankingsTable(group, rankings, played, name){
 }
 function draw(d){
   const m=model(d), name=id=>m.teams[id]||id;
+  const openDisclosures=new Set([...root.querySelectorAll('details[open][data-disclosure]')].map(detail=>detail.dataset.disclosure));
   const children=[];
   if(m.bad.length)children.push(h('p','Einige Einträge werden geprüft und sind nicht in der Wertung.','bad'));
   if(m.podiumA.length||m.podiumB.some(Boolean)){
@@ -102,16 +104,28 @@ function draw(d){
     }
     children.push(a);
   }
+  for(const section of children){
+    for(const detail of section.querySelectorAll('details[data-disclosure]')){
+      detail.open=openDisclosures.has(detail.dataset.disclosure);
+    }
+  }
   root.replaceChildren(...children);
   const ts=d.updatedAt&&new Date(d.updatedAt);
   status.textContent=ts&&!Number.isNaN(+ts)?'Stand: '+new Intl.DateTimeFormat('de-DE',{dateStyle:'short',timeStyle:'short',timeZone:'Europe/Berlin'}).format(ts)+' Uhr · automatische Prüfung alle 30 Sekunden':'Noch keine Ergebnisse veröffentlicht · automatische Prüfung alle 30 Sekunden';
 }
-let last='', busy=false;
+let last='', lastStatus='', busy=false;
 async function refresh(force=false){
   if(busy)return;busy=true;
   try{
     const r=await fetch('./turnier.json?check='+Date.now(),{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);
-    const raw=await r.text();if(raw!==last||force){draw(JSON.parse(raw));last=raw;}
+    const raw=await r.text();
+    if(raw!==last||force){
+      draw(JSON.parse(raw));
+      last=raw;
+      lastStatus=status.textContent;
+    }else if(status.textContent!==lastStatus){
+      status.textContent=lastStatus;
+    }
   }catch{status.textContent=last?'Verbindung unterbrochen · zuletzt geladener Stand wird angezeigt.':'Spielstand nicht verfügbar. Bitte erneut laden.';}finally{busy=false;}
 }
 document.querySelector('#refresh').addEventListener('click',()=>refresh(true));refresh();setInterval(()=>refresh(),30000);
