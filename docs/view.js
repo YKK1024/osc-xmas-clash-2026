@@ -1,4 +1,4 @@
-import {model} from './engine.js';
+import {model} from './engine.js?v=draw-4-3';
 const root=document.querySelector('#output'), status=document.querySelector('#status');
 const h=(tag,value,cls)=>{let e=document.createElement(tag);if(value!=null)e.textContent=value;if(cls)e.className=cls;return e;};
 const signed=n=>n>0?'+'+n:String(n);
@@ -8,6 +8,10 @@ function tSection(id,tag,title){let x=h('section',null,'panel');x.id=id;x.append
 function game(m,name){
   let x=h('article',null,'match');const when=[m.time,m.court&&'Feld '+m.court].filter(Boolean).join(' · ');
   x.append(h('div',(m.round?'Runde '+m.round:koNames[m.id])+' · '+m.id+(when?' · '+when:''),'round'));
+  if(m.isBye){
+    x.append(h('p',name(m.bye)+' · Spielfrei (Freilos)','muted'));
+    return x;
+  }
   let v=h('div',null,'vs'), z=m.score;
   for(const [side,fallback,score] of [['home',m.homeFallback,z?.ml],['away',m.awayFallback,z?.mr]]){
     v.append(h('span',m[side]?name(m[side]):fallback,z?.winner===side?'good':null),h('strong',z?.entered?score:'—'));
@@ -25,14 +29,14 @@ function draw(d){
     const p=tSection('podium','ERGEBNIS','Podium'), row=h('div',null,'pod');
     for(const [g,ids] of [['A',m.podiumA],['B',m.podiumB]])ids.forEach((id,i)=>{if(id)row.append(h('p','Klasse '+g+' · '+(i+1)+'. '+name(id)));}); p.append(row);children.push(p);
   }
-  if(!m.groups.A1.ready){const p=tSection('meldung','KLASSE A','Gemeldete Teams');p.append(h('p','Die Gruppeneinteilung wird nach dem Check-in ergänzt.','muted'));const ul=h('ul');for(const id of Object.keys(m.teams).filter(k=>k.startsWith('a')))ul.append(h('li',name(id)));p.append(ul);children.push(p);}
+  if(!m.groups.A1.ready){const p=tSection('meldung','KLASSE A','Gemeldete Teams');p.append(h('p','Beim Check-in wird ausgelost, welche Gruppe drei und welche vier Teams hat. Die drei Begegnungen mit dem freien Platz entfallen.','muted'));const ul=h('ul');for(const id of Object.keys(m.teams).filter(k=>k.startsWith('a')))ul.append(h('li',name(id)));p.append(ul);children.push(p);}
   for(const group of ['A1','A2','KO','B']){
     if(group==='KO'){
       const a=tSection('ko','FINALE','Klasse A · K.-o.-Runde');
       const list=h('div',null,'matchlist'); for(const x of m.knockout)list.append(game(x,name));a.append(list);children.push(a);continue;
     }
     const a=tSection(group.toLowerCase(),group==='B'?'LIGA':'GRUPPENPHASE',labels[group]); const g=m.groups[group], n=g.matches.filter(x=>x.score?.complete).length;
-    a.append(h('p',n+' / '+g.matches.length+' Teamduelle abgeschlossen'+(g.pending?' · Gleichstand offen':g.done?' · Gruppenphase beendet':!g.ready?' · Auslosung ausstehend':' · vorläufig'),'muted'));
+    a.append(h('p',n+' / '+g.total+' Teamduelle abgeschlossen'+(g.pending?' · Gleichstand offen':g.done?' · Gruppenphase beendet':!g.ready?' · Auslosung ausstehend':' · vorläufig'),'muted'));
     if(g.ready){
       const wrap=h('div',null,'tablewrap');wrap.tabIndex=0;wrap.setAttribute('role','region');wrap.setAttribute('aria-label','Tabelle '+group);
       const table=h('table');const thead=h('thead'), tr=h('tr');

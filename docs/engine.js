@@ -6,8 +6,10 @@ export function roundRobin(group, slots) {
   for(let r=1;r<a.length;r++){
     let bye=a.find((val,i)=>val && a[a.length-1-i]===null);
     for(let i=0;i<a.length/2;i++){
-      const home=a[i], away=a[a.length-1-i]; if(!home||!away) continue;
-      items.push({id:group+'-'+String(items.length+1).padStart(2,'0'),group,round:r,home,away,bye:bye||null});
+      const home=a[i], away=a[a.length-1-i];
+      const isBye=!home||!away;
+      if(group==='B'&&isBye) continue;
+      items.push({id:group+'-'+String(items.length+1).padStart(2,'0'),group,round:r,home,away,bye:bye||null,isBye});
     }
     a=[a[0],a.at(-1),...a.slice(1,-1)];
   }
@@ -69,10 +71,11 @@ function standings(slots,matches,reviewOrder,ready) {
 export function model(d){
   const teams=d.teams||{}, draw=d.draw||{}, bad=[], out={teams,matches:[],groups:{},bad,knockout:[],podiumA:[],podiumB:[]};
   const sourceA=Object.keys(teams).filter(k=>/^a[1-8]$/.test(k)), sourceB=Object.keys(teams).filter(k=>/^b[1-5]$/.test(k));
-  if(sourceA.length!==8||sourceB.length!==5||Object.values(teams).some(x=>typeof x!=='string'||!x.trim())) throw Error('13 gültige Mannschaftsnamen sind erforderlich.');
-  const drawn=[...(draw.A1||[]),...(draw.A2||[])];
-  const drawOK=draw.A1?.length===4&&draw.A2?.length===4&&new Set(drawn).size===8&&drawn.every(t=>sourceA.includes(t));
-  if(drawn.length&&!drawOK) bad.push('A: Die Auslosung muss acht verschiedene Teams enthalten.');
+  if(![7,8].includes(sourceA.length)||sourceB.length!==5||Object.values(teams).some(x=>typeof x!=='string'||!x.trim())) throw Error('Klasse A benötigt sieben oder acht Teams, Klasse B fünf Teams.');
+  const aDraw=stages.slice(0,2).map(group=>Array.isArray(draw[group])?draw[group]:[]);
+  const drawn=aDraw.flat();
+  const drawOK=aDraw.every(slots=>slots.length>=3&&slots.length<=4)&&drawn.length===sourceA.length&&new Set(drawn).size===sourceA.length&&drawn.every(t=>sourceA.includes(t));
+  if(drawn.length&&!drawOK) bad.push('A: Die Auslosung muss alle gemeldeten Teams einmal auf zwei Gruppen mit je drei oder vier Teams verteilen.');
   let used=new Set();
   function add(m, playable=true){
     const info=d.locations?.[m.id]||{};
@@ -82,6 +85,7 @@ export function model(d){
     if(result){
       used.add(m.id);
       try {
+        if(m.isBye) throw Error('Für ein Freilos gibt es kein Ergebnis.');
         if(!playable) throw Error('Teams stehen noch nicht fest.');
         if(result.teams?.[0]!==m.home||result.teams?.[1]!==m.away) throw Error('Team-IDs/Reihenfolge passen nicht zur Begegnung.');
         m.score=score(result.sets);m.sets=result.sets;
@@ -96,7 +100,8 @@ export function model(d){
     const tiebreak=d.tieOrder?.[group];
     const reviewOrder=Array.isArray(tiebreak)&&new Set(tiebreak).size===tiebreak.length&&tiebreak.every(x=>slots.includes(x))?tiebreak:[];
     if(tiebreak&&(!reviewOrder.length||tiebreak.length>slots.length)) bad.push(group+': Ungültige Stichentscheid-Reihenfolge.');
-    out.groups[group]={...standings(slots,matches,reviewOrder,ready),slots,matches,ready};
+    const playedMatches=matches.filter(m=>!m.isBye);
+    out.groups[group]={...standings(slots,playedMatches,reviewOrder,ready),slots,matches,ready,total:playedMatches.length};
   }
   const seed=(g,n)=>{const a=out.groups[g];const t=a.rankings.find(x=>x.rank===n);return a.done&&t&&!t.tied?t.id:null;};
   const k=(id,home,away,homeFallback,awayFallback)=>{
