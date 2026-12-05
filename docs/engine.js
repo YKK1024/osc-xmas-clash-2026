@@ -85,6 +85,7 @@ export function model(d){
   if(splitB&&bTeams.length&&!bDrawOK) bad.push('B: Die Auslosung muss sechs verschiedene Teams auf zwei Dreiergruppen verteilen.');
   let used=new Set();
   function add(m, playable=true){
+    m.playable=playable&&!m.isBye;
     const info=d.locations?.[m.id]||{};
     m.time=typeof info.time==='string'?info.time:'';
     m.court=typeof info.court==='string'?info.court:'';
@@ -113,9 +114,32 @@ export function model(d){
     const playedMatches=matches.filter(m=>!m.isBye);
     out.groups[group]={...standings(slots,playedMatches,reviewOrder,ready),slots,matches,ready,total:playedMatches.length};
   }
-  const seed=(g,n)=>{const a=out.groups[g];const t=a.rankings.find(x=>x.rank===n);return a.done&&t&&!t.tied?t.id:null;};
+  const seed=(id,rank)=>{
+    const group=out.groups[id];
+    if(!group.ready) return null;
+    if(group.done){
+      const team=group.rankings.find(entry=>entry.rank===rank&&!entry.tied);
+      return team?.id??null;
+    }
+    const outstanding=new Map(group.slots.map(team=>[team,0]));
+    for(const match of group.matches){
+      if(match.isBye||match.score?.complete) continue;
+      for(const team of [match.home,match.away])outstanding.set(team,outstanding.get(team)+1);
+    }
+    for(const team of group.rankings){
+      const best=team.w+outstanding.get(team.id);
+      const others=group.rankings.filter(entry=>entry.id!==team.id);
+      const ahead=others.filter(entry=>entry.w>best).length;
+      const behind=others.filter(entry=>entry.w+outstanding.get(entry.id)<team.w).length;
+      // When every rival is guaranteed ahead or behind, this seed cannot change.
+      if(ahead+behind===others.length&&ahead+1===rank)return team.id;
+    }
+    return null;
+  };
   const k=(id,home,away,homeFallback,awayFallback,group='KO')=>{
-    const m=add({id,group,home,away,homeFallback,awayFallback},!!home&&!!away);
+    const groups=group==='B-KO'?['B1','B2']:['A1','A2'];
+    const stageComplete=groups.every(id=>out.groups[id].done);
+    const m=add({id,group,home,away,homeFallback,awayFallback},stageComplete&&!!home&&!!away);
     m.winner=m.score?.winner?m[m.score.winner]:null;
     m.loser=m.score?.winner?m[m.score.winner==='home'?'away':'home']:null;
     out.knockout.push(m);return m;
@@ -144,12 +168,12 @@ export function model(d){
       return group.slots.filter(team=>outside.has(team));
     };
     const consolation=(id,groups,count,pairs)=>{
-      const seeds=groups.map(outsideTopTwo);
-      const slots=seeds.every(Boolean)?seeds.flat():[];
-      const ready=slots.length===count;
+      const expected=groups.every(group=>out.groups[group].ready)&&groups.reduce((sum,group)=>sum+out.groups[group].slots.length-2,0)===count;
+      const slots=expected?groups.flatMap(group=>outsideTopTwo(group)??Array(out.groups[group].slots.length-2).fill(null)):[];
+      const ready=slots.length===count&&slots.every(Boolean);
       return pairs.map(([home,away],i)=>add({
         id:id+'-'+String(i+1).padStart(2,'0'),group:id,round:i+1,
-        home:ready?slots[home]:null,away:ready?slots[away]:null
+        home:slots[home]??null,away:slots[away]??null
       },ready));
     };
     if(sourceA.length===7)out.consolation.push(...consolation('A-C',[ 'A1','A2' ],3,[[1,2],[0,2],[0,1]]));

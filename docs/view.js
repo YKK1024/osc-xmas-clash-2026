@@ -1,4 +1,4 @@
-import {model} from './engine.js?v=early-ko';
+import {model} from './engine.js?v=confirmed-seeds';
 const root=document.querySelector('#output'), status=document.querySelector('#status');
 const english={
   "Klasse A · Gruppe A1": "Class A · Group A1",
@@ -20,7 +20,7 @@ const english={
   " · Trostrunde": " · Consolation",
   "OHNE PLATZIERUNG": "NO PLACEMENTS",
   "Team steht noch nicht fest": "Team to be confirmed",
-  "Die Paarungen erscheinen, sobald nach der Gruppenphase feststeht, welche Teams nicht ins Halbfinale kommen.": "Pairings appear once the group stage has determined which teams will miss the semifinals.",
+  "Feststehende Teams werden angezeigt. Die übrigen Plätze bleiben offen, bis die Gruppenergebnisse feststehen.": "Confirmed teams are shown. Remaining spots stay open until the group results are settled.",
   "Platz": "Rank",
   "Gespielt": "Played",
   "Siege": "Wins",
@@ -204,7 +204,7 @@ function draw(d){
         additional.id=(category+'-C').toLowerCase();
         additional.append(h('h3',t('Klasse ')+category+t(' · Trostrunde')),h('div',t('OHNE PLATZIERUNG'),'tag'));
         if(consolation.some(fixture=>!fixture.home||!fixture.away)){
-          additional.append(h('p',t('Die Paarungen erscheinen, sobald nach der Gruppenphase feststeht, welche Teams nicht ins Halbfinale kommen.'),'muted'));
+          additional.append(h('p',t('Feststehende Teams werden angezeigt. Die übrigen Plätze bleiben offen, bis die Gruppenergebnisse feststehen.'),'muted'));
         }
         const fixtures=h('div',null,'matchlist');
         for(const fixture of consolation) fixtures.append(game(fixture,name));
