@@ -10,7 +10,6 @@ const english={
   "Halbfinale 2": "Semifinal 2",
   "Finale": "Final",
   "Spiel um Platz 3": "Third-place match",
-  "Feld ": "Court ",
   "Runde ": "Round ",
   " · Spielfrei (Freilos)": " · Bye",
   "Ergebnis wird geprüft": "Result under review",
@@ -98,8 +97,8 @@ const labels=()=>({A1:t('Klasse A · Gruppe A1'),A2:t('Klasse A · Gruppe A2'),B
 const koNames=()=>({HF1:t('Halbfinale 1'),HF2:t('Halbfinale 2'),FIN:t('Finale'),P3:t('Spiel um Platz 3')});
 function tSection(id,tag,title){let x=h('section',null,'panel');x.id=id;x.append(h('div',tag,'tag'),h('h2',title));return x;}
 function game(m,name){
-  let x=h('article',null,'match');const when=[m.time,m.court&&t('Feld ')+m.court].filter(Boolean).join(' · ');
-  x.append(h('div',(m.round?t('Runde ')+m.round:koNames()[m.id.replace(/^B-/,'')])+' · '+m.id+(when?' · '+when:''),'round'));
+  let x=h('article',null,'match');
+  x.append(h('div',(m.round?t('Runde ')+m.round:koNames()[m.id.replace(/^B-/,'')])+' · '+m.id+(m.time?' · '+m.time:''),'round'));
   if(m.isBye){
     x.append(h('p',name(m.bye)+t(' · Spielfrei (Freilos)'),'muted'));
     return x;
