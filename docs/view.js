@@ -17,7 +17,6 @@ const english={
   "Satzstände": "Set scores",
   "Zwischenstand": "In progress",
   "Herrendoppel": "Men’s doubles",
-  "Trostrunde": "Consolation",
   " · Trostrunde": " · Consolation",
   "OHNE PLATZIERUNG": "NO PLACEMENTS",
   "Team steht noch nicht fest": "Team to be confirmed",
@@ -177,19 +176,6 @@ function draw(d){
   const m=model(d), name=id=>m.teams[id]||id;
   const openDisclosures=new Set([...root.querySelectorAll('details[open][data-disclosure]')].map(detail=>detail.dataset.disclosure));
   const children=[];
-  const consolationLink=document.querySelector('#consolation-link');
-  consolationLink.hidden=!m.consolation.length;
-  for(const group of ['A-C','B-C']){
-    const matches=m.consolation.filter(match=>match.group===group);
-    if(!matches.length) continue;
-    const section=tSection(group.toLowerCase(),t('OHNE PLATZIERUNG'),t('Klasse ')+group[0]+t(' · Trostrunde'));
-    if(matches.some(fixture=>!fixture.home||!fixture.away)){
-      section.append(h('p',t('Die Paarungen erscheinen, sobald nach der Gruppenphase feststeht, welche Teams nicht ins Halbfinale kommen.'),'muted'));
-    }
-    const list=h('div',null,'matchlist');
-    for(const fixture of matches)list.append(game(fixture,name));
-    section.append(list);children.push(section);
-  }
   if(m.bad.length)children.push(h('p',t('Einige Einträge werden geprüft und sind nicht in der Wertung.'),'bad'));
   if(m.podiumA.length||m.podiumB.some(Boolean)){
     const p=tSection('podium',t('ERGEBNIS'),'Podium'), row=h('div',null,'pod');
@@ -206,11 +192,24 @@ function draw(d){
   const sections=m.groups.B1?['A1','A2','KO','B1','B2','B-KO']:['A1','A2','KO','B'];
   for(const group of sections){
     if(group.endsWith('KO')){
-      const isB=group==='B-KO';
-      const a=tSection(group.toLowerCase(),t('FINALE'),t('Klasse ')+(isB?'B':'A')+t(' · K.-o.-Runde'));
+      const category=group==='B-KO'?'B':'A';
+      const a=tSection(group.toLowerCase(),t('FINALE'),t('Klasse ')+category+t(' · K.-o.-Runde'));
       const list=h('div',null,'matchlist');
       for(const x of m.knockout.filter(match=>match.group===group)) list.append(game(x,name));
-      a.append(list);children.push(a);continue;
+      a.append(list);
+      const consolation=m.consolation.filter(match=>match.group===category+'-C');
+      if(consolation.length){
+        const additional=h('section');
+        additional.id=(category+'-C').toLowerCase();
+        additional.append(h('h3',t('Klasse ')+category+t(' · Trostrunde')),h('div',t('OHNE PLATZIERUNG'),'tag'));
+        if(consolation.some(fixture=>!fixture.home||!fixture.away)){
+          additional.append(h('p',t('Die Paarungen erscheinen, sobald nach der Gruppenphase feststeht, welche Teams nicht ins Halbfinale kommen.'),'muted'));
+        }
+        const fixtures=h('div',null,'matchlist');
+        for(const fixture of consolation) fixtures.append(game(fixture,name));
+        additional.append(fixtures);a.append(additional);
+      }
+      children.push(a);continue;
     }
     const a=tSection(group==='B1'?'b':group.toLowerCase(),group==='B'?t('LIGA'):t('GRUPPENPHASE'),labels()[group]); const g=m.groups[group], n=g.matches.filter(x=>x.score?.complete).length;
     const phase=g.pending?'':g.done?t(' · Gruppenphase beendet'):!g.ready?t(' · Auslosung ausstehend'):t(' · vorläufig');
