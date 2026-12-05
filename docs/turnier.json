@@ -366,9 +366,20 @@
         "15:21 19:21",
         null
       ]
+    },
+    "B-P3": {
+      "teams": [
+        "b6",
+        "b5"
+      ],
+      "sets": [
+        "20:22 22:20 22:20",
+        "20:22 22:20 22:20",
+        null
+      ]
     }
   },
-  "updatedAt": "2026-12-05T17:31:06.147Z",
+  "updatedAt": "2026-12-05T17:38:19.671Z",
   "consolation": true,
   "consolationWithdrawals": {
     "A-C": "a6"
