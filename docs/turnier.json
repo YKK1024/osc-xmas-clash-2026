@@ -300,9 +300,20 @@
         "21:17 22:24 21:7",
         null
       ]
+    },
+    "B-HF1": {
+      "teams": [
+        "b4",
+        "b6"
+      ],
+      "sets": [
+        "21:6 21:9",
+        "16:21 21:14 21:18",
+        null
+      ]
     }
   },
-  "updatedAt": "2026-12-05T15:59:57.244Z",
+  "updatedAt": "2026-12-05T16:09:26.811Z",
   "consolation": true,
   "consolationWithdrawals": {
     "A-C": "a6"
