@@ -355,9 +355,20 @@
         "21:19 8:21 6:21",
         "18:21 15:21"
       ]
+    },
+    "B-FIN": {
+      "teams": [
+        "b4",
+        "b1"
+      ],
+      "sets": [
+        "22:24 14:21",
+        "15:21 19:21",
+        null
+      ]
     }
   },
-  "updatedAt": "2026-12-05T16:41:42.556Z",
+  "updatedAt": "2026-12-05T17:31:06.147Z",
   "consolation": true,
   "consolationWithdrawals": {
     "A-C": "a6"
