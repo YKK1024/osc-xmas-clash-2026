@@ -389,9 +389,20 @@
         "15:21 15:21"
       ],
       "assignedByOrganizer": true
+    },
+    "FIN": {
+      "teams": [
+        "a3",
+        "a4"
+      ],
+      "sets": [
+        "21:23 18:21",
+        "10:21 21:16 21:18",
+        "21:14 21:14"
+      ]
     }
   },
-  "updatedAt": "2026-12-05T18:26:26.385Z",
+  "updatedAt": "2026-12-05T18:43:36.048Z",
   "consolation": true,
   "consolationWithdrawals": {
     "A-C": "a6"
