@@ -21,6 +21,7 @@ const english={
   " · Trostrunde": " · Consolation",
   "OHNE PLATZIERUNG": "NO PLACEMENTS",
   "Team steht noch nicht fest": "Team to be confirmed",
+  "Die Paarungen erscheinen, sobald nach der Gruppenphase feststeht, welche Teams nicht ins Halbfinale kommen.": "Pairings appear once the group stage has determined which teams will miss the semifinals.",
   "Platz": "Rank",
   "Gespielt": "Played",
   "Siege": "Wins",
@@ -176,6 +177,19 @@ function draw(d){
   const m=model(d), name=id=>m.teams[id]||id;
   const openDisclosures=new Set([...root.querySelectorAll('details[open][data-disclosure]')].map(detail=>detail.dataset.disclosure));
   const children=[];
+  const consolationLink=document.querySelector('#consolation-link');
+  consolationLink.hidden=!m.consolation.length;
+  for(const group of ['A-C','B-C']){
+    const matches=m.consolation.filter(match=>match.group===group);
+    if(!matches.length) continue;
+    const section=tSection(group.toLowerCase(),t('OHNE PLATZIERUNG'),t('Klasse ')+group[0]+t(' · Trostrunde'));
+    if(matches.some(fixture=>!fixture.home||!fixture.away)){
+      section.append(h('p',t('Die Paarungen erscheinen, sobald nach der Gruppenphase feststeht, welche Teams nicht ins Halbfinale kommen.'),'muted'));
+    }
+    const list=h('div',null,'matchlist');
+    for(const fixture of matches)list.append(game(fixture,name));
+    section.append(list);children.push(section);
+  }
   if(m.bad.length)children.push(h('p',t('Einige Einträge werden geprüft und sind nicht in der Wertung.'),'bad'));
   if(m.podiumA.length||m.podiumB.some(Boolean)){
     const p=tSection('podium',t('ERGEBNIS'),'Podium'), row=h('div',null,'pod');
@@ -214,16 +228,6 @@ function draw(d){
       a.append(h('p',t('Spielfrei: ')+byes.map(([r,t])=>'R'+r+' '+name(t)).join(' · '),'muted'));
     }
     children.push(a);
-  }
-  const consolationLink=document.querySelector('#consolation-link');
-  consolationLink.hidden=!m.consolation.length;
-  for(const group of ['A-C','B-C']){
-    const matches=m.consolation.filter(match=>match.group===group);
-    if(!matches.length) continue;
-    const section=tSection(group.toLowerCase(),t('OHNE PLATZIERUNG'),t('Klasse ')+group[0]+t(' · Trostrunde'));
-    const list=h('div',null,'matchlist');
-    for(const fixture of matches)list.append(game(fixture,name));
-    section.append(list);children.push(section);
   }
   for(const section of children){
     for(const detail of section.querySelectorAll('details[data-disclosure]')){
