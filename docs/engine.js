@@ -98,6 +98,7 @@ export function model(d){
         if(result.teams?.[0]!==m.home||result.teams?.[1]!==m.away) throw Error('Team-IDs/Reihenfolge passen nicht zur Begegnung.');
         const allowEarlyFinish=/^(?:B-)?(?:HF[12]|FIN)$/.test(m.id)||d.earlyFinishOverrides?.[m.id]===true;
         m.score=score(result.sets,{allowEarlyFinish});m.sets=result.sets;
+        m.assignedByOrganizer=result.assignedByOrganizer===true;
       }catch(e){bad.push(m.id+': '+e.message);m.error=true;}
     }
     out.matches.push(m);return m;

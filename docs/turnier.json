@@ -377,23 +377,26 @@
         "20:22 22:20 22:20",
         null
       ]
+    },
+    "P3": {
+      "teams": [
+        "a1",
+        "a2"
+      ],
+      "sets": [
+        "15:21 15:21",
+        "15:21 15:21",
+        "15:21 15:21"
+      ],
+      "assignedByOrganizer": true
     }
   },
-  "updatedAt": "2026-12-05T18:25:02.605Z",
+  "updatedAt": "2026-12-05T18:26:26.385Z",
   "consolation": true,
   "consolationWithdrawals": {
     "A-C": "a6"
   },
   "earlyFinishOverrides": {
     "B-P3": true
-  },
-  "confirmedWinners": {
-    "P3": {
-      "teams": [
-        "a1",
-        "a2"
-      ],
-      "winner": "a2"
-    }
   }
 }

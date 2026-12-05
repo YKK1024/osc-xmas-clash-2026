@@ -1,4 +1,4 @@
-import {model} from './engine.js?v=confirmed-winner';
+import {model} from './engine.js?v=assigned-score';
 const root=document.querySelector('#output'), status=document.querySelector('#status');
 const english={
   "Klasse A · Gruppe A1": "Class A · Group A1",
@@ -13,6 +13,7 @@ const english={
   "Runde ": "Round ",
   " · Spielfrei (Freilos)": " · Bye",
   "Ergebnis wird geprüft": "Result under review",
+  "Von der Turnierleitung festgelegte Satzstände.": "Set scores assigned by the tournament organizers.",
   "Satzstände": "Set scores",
   "Zwischenstand": "In progress",
   "Sieg bestätigt, Satzstände nicht vollständig gemeldet.": "Winner confirmed. Set scores not fully reported.",
@@ -119,7 +120,8 @@ function game(m,name){
   }
   if(m.error) x.append(h('div',t('Ergebnis wird geprüft'),'ties'));
   if(m.home&&m.away){
-    if(m.confirmedWinner)x.append(h('p',t('Sieg bestätigt, Satzstände nicht vollständig gemeldet.'),'muted score-progress'));
+    if(m.assignedByOrganizer)x.append(h('p',t('Von der Turnierleitung festgelegte Satzstände.'),'muted score-progress'));
+    else if(m.confirmedWinner)x.append(h('p',t('Sieg bestätigt, Satzstände nicht vollständig gemeldet.'),'muted score-progress'));
     else if(z?.entered&&!z.complete) x.append(h('p',t('Zwischenstand'),'muted score-progress'));
     const sets=h('dl',null,'set-scores');
     sets.setAttribute('aria-label',t('Satzstände'));
