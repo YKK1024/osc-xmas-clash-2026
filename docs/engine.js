@@ -172,13 +172,15 @@ export function model(d){
       const slots=expected?groups.flatMap(group=>outsideTopTwo(group)??Array(out.groups[group].slots.length-2).fill(null)):[];
       const ready=slots.length===count&&slots.every(Boolean);
       const withdrawn=d.consolationWithdrawals?.[id];
-      const cancelledBy=withdrawn&&Object.hasOwn(teams,withdrawn)?withdrawn:null;
-      return pairs.map(([home,away],i)=>{
+      return pairs.map(([homeIndex,awayIndex],i)=>{
+        const home=slots[homeIndex]??null, away=slots[awayIndex]??null;
         const idForMatch=id+'-'+String(i+1).padStart(2,'0');
+        const withdrawnBy=withdrawn&&(home===withdrawn||away===withdrawn)?withdrawn:null;
+        const walkoverWinner=withdrawnBy?(home===withdrawnBy?away:home):null;
         const fixture=add({
-          id:idForMatch,group:id,round:i+1,home:slots[home]??null,away:slots[away]??null,cancelledBy
-        },ready&&(!cancelledBy||!!d.results?.[idForMatch]));
-        if(cancelledBy)fixture.playable=false;
+          id:idForMatch,group:id,round:i+1,home,away,withdrawnBy,walkoverWinner
+        },ready&&(!withdrawnBy||!!d.results?.[idForMatch]));
+        if(withdrawnBy)fixture.playable=false;
         return fixture;
       });
     };

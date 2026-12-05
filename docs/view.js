@@ -1,4 +1,4 @@
-import {model} from './engine.js?v=consolation-withdrawal';
+import {model} from './engine.js?v=consolation-walkovers';
 const root=document.querySelector('#output'), status=document.querySelector('#status');
 const english={
   "Klasse A · Gruppe A1": "Class A · Group A1",
@@ -18,8 +18,8 @@ const english={
   "Entfällt": "Skipped",
   "Herrendoppel": "Men’s doubles",
   " · Trostrunde": " · Consolation",
-  "Trostrunde abgesagt.": "Consolation cancelled.",
-  " hat zurückgezogen.": " withdrew.",
+  " hat für die Trostrunde zurückgezogen.": " withdrew from the consolation round.",
+  " gewinnt kampflos.": " wins by walkover.",
   "OHNE PLATZIERUNG": "NO PLACEMENTS",
   "Team steht noch nicht fest": "Team to be confirmed",
   "Feststehende Teams werden angezeigt. Die übrigen Plätze bleiben offen, bis die Gruppenergebnisse feststehen.": "Confirmed teams are shown. Remaining spots stay open until the group results are settled.",
@@ -107,10 +107,15 @@ function game(m,name){
     return x;
   }
   let v=h('div',null,'vs'), z=m.score;
+  const winner=m.walkoverWinner??m[z?.winner];
   for(const [side,fallback,score] of [['home',m.homeFallback,z?.ml],['away',m.awayFallback,z?.mr]]){
-    v.append(h('span',m[side]?name(m[side]):fallback?knockoutSlot(fallback):t('Team steht noch nicht fest'),z?.winner===side?'good':null),h('strong',z?.entered?score:'—'));
+    v.append(h('span',m[side]?name(m[side]):fallback?knockoutSlot(fallback):t('Team steht noch nicht fest'),winner&&m[side]===winner?'good':null),h('strong',!m.walkoverWinner&&z?.entered?score:'—'));
   }
   x.append(v);
+  if(m.walkoverWinner){
+    x.append(h('p',name(winner)+t(' gewinnt kampflos.'),'muted score-progress'));
+    return x;
+  }
   if(m.error) x.append(h('div',t('Ergebnis wird geprüft'),'ties'));
   if(m.home&&m.away){
     if(z?.entered&&!z.complete) x.append(h('p',t('Zwischenstand'),'muted score-progress'));
@@ -205,17 +210,14 @@ function draw(d){
         const additional=h('section');
         additional.id=(category+'-C').toLowerCase();
         additional.append(h('h3',t('Klasse ')+category+t(' · Trostrunde')),h('div',t('OHNE PLATZIERUNG'),'tag'));
-        const cancelledBy=consolation[0].cancelledBy;
-        if(cancelledBy){
-          additional.append(h('p',t('Trostrunde abgesagt.')+' '+name(cancelledBy)+t(' hat zurückgezogen.'),'bad'));
-        }else if(consolation.some(fixture=>!fixture.home||!fixture.away)){
+        const withdrawn=consolation.find(fixture=>fixture.withdrawnBy)?.withdrawnBy;
+        if(withdrawn)additional.append(h('p',name(withdrawn)+t(' hat für die Trostrunde zurückgezogen.'),'bad'));
+        if(consolation.some(fixture=>!fixture.home||!fixture.away)){
           additional.append(h('p',t('Feststehende Teams werden angezeigt. Die übrigen Plätze bleiben offen, bis die Gruppenergebnisse feststehen.'),'muted'));
         }
         const fixtures=h('div',null,'matchlist');
-        for(const fixture of consolation){
-          if(!cancelledBy||fixture.score?.entered) fixtures.append(game(fixture,name));
-        }
-        if(fixtures.childElementCount)additional.append(fixtures);
+        for(const fixture of consolation) fixtures.append(game(fixture,name));
+        additional.append(fixtures);
         a.append(additional);
       }
       children.push(a);continue;
