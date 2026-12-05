@@ -69,7 +69,7 @@ function standings(slots,matches,reviewOrder,ready) {
   return {done,rankings,pending:done&&rankings.some(x=>x.tied)};
 }
 export function model(d){
-  const teams=d.teams||{}, draw=d.draw||{}, bad=[], out={teams,matches:[],groups:{},bad,knockout:[],podiumA:[],podiumB:[]};
+  const teams=d.teams||{}, draw=d.draw||{}, bad=[], out={teams,matches:[],groups:{},bad,knockout:[],consolation:[],podiumA:[],podiumB:[]};
   const sourceA=Object.keys(teams).filter(k=>/^a[1-8]$/.test(k)), sourceB=Object.keys(teams).filter(k=>/^b[1-6]$/.test(k)).sort();
   if(![7,8].includes(sourceA.length)||!Array.from({length:5},(_,i)=>'b'+(i+1)).every(id=>sourceB.includes(id))||Object.values(teams).some(x=>typeof x!=='string'||!x.trim())) throw Error('Klasse A benötigt sieben oder acht Teams, Klasse B fünf oder sechs Teams.');
   const aDraw=stages.slice(0,2).map(group=>Array.isArray(draw[group])?draw[group]:[]);
@@ -130,6 +130,27 @@ export function model(d){
     if(final.winner||third.winner)out.podiumB=[final.winner,final.loser,third.winner];
   }else if(out.groups.B.done){
     out.podiumB=[1,2,3].map(n=>out.groups.B.rankings.find(x=>x.rank===n&&!x.tied)?.id||null);
+  }
+  if(d.consolation===true){
+    const outsideTopTwo=id=>{
+      const group=out.groups[id];
+      if(!group.done) return null;
+      const outside=new Set(group.rankings.filter(team=>team.rank>2).map(team=>team.id));
+      if(outside.size!==group.slots.length-2) return null;
+      // Use draw order so an unrelated change in third/fourth place cannot swap score sides.
+      return group.slots.filter(team=>outside.has(team));
+    };
+    const consolation=(id,groups,count,pairs)=>{
+      const seeds=groups.map(outsideTopTwo);
+      const slots=seeds.every(Boolean)?seeds.flat():[];
+      const ready=slots.length===count;
+      return pairs.map(([home,away],i)=>add({
+        id:id+'-'+String(i+1).padStart(2,'0'),group:id,round:i+1,
+        home:ready?slots[home]:null,away:ready?slots[away]:null
+      },ready));
+    };
+    if(sourceA.length===7)out.consolation.push(...consolation('A-C',[ 'A1','A2' ],3,[[1,2],[0,2],[0,1]]));
+    if(splitB)out.consolation.push(...consolation('B-C',[ 'B1','B2' ],2,[[0,1]]));
   }
   for(const x of Object.keys(d.results||{})) if(!used.has(x))bad.push(x+': Unbekannte Spiel-ID.');
   return out;

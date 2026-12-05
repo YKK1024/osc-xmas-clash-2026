@@ -110,8 +110,21 @@
     },
     "B-P3": {
       "court": "2"
+    },
+    "A-C-01": {
+      "court": "8"
+    },
+    "A-C-02": {
+      "court": "8"
+    },
+    "A-C-03": {
+      "court": "8"
+    },
+    "B-C-01": {
+      "court": "7"
     }
   },
   "results": {},
-  "updatedAt": "2026-12-04T23:11:18.905Z"
+  "updatedAt": "2026-12-05T07:34:52.762Z",
+  "consolation": true
 }

@@ -1,4 +1,4 @@
-import {model} from './engine.js?v=b-groups';
+import {model} from './engine.js?v=consolation';
 const root=document.querySelector('#output'), status=document.querySelector('#status');
 const english={
   "Klasse A · Gruppe A1": "Class A · Group A1",
@@ -17,6 +17,10 @@ const english={
   "Satzstände": "Set scores",
   "Zwischenstand": "In progress",
   "Herrendoppel": "Men’s doubles",
+  "Trostrunde": "Consolation",
+  " · Trostrunde": " · Consolation",
+  "OHNE PLATZIERUNG": "NO PLACEMENTS",
+  "Team steht noch nicht fest": "Team to be confirmed",
   "Platz": "Rank",
   "Gespielt": "Played",
   "Siege": "Wins",
@@ -102,7 +106,7 @@ function game(m,name){
   }
   let v=h('div',null,'vs'), z=m.score;
   for(const [side,fallback,score] of [['home',m.homeFallback,z?.ml],['away',m.awayFallback,z?.mr]]){
-    v.append(h('span',m[side]?name(m[side]):knockoutSlot(fallback),z?.winner===side?'good':null),h('strong',z?.entered?score:'—'));
+    v.append(h('span',m[side]?name(m[side]):fallback?knockoutSlot(fallback):t('Team steht noch nicht fest'),z?.winner===side?'good':null),h('strong',z?.entered?score:'—'));
   }
   x.append(v);
   if(m.error) x.append(h('div',t('Ergebnis wird geprüft'),'ties'));
@@ -210,6 +214,16 @@ function draw(d){
       a.append(h('p',t('Spielfrei: ')+byes.map(([r,t])=>'R'+r+' '+name(t)).join(' · '),'muted'));
     }
     children.push(a);
+  }
+  const consolationLink=document.querySelector('#consolation-link');
+  consolationLink.hidden=!m.consolation.length;
+  for(const group of ['A-C','B-C']){
+    const matches=m.consolation.filter(match=>match.group===group);
+    if(!matches.length) continue;
+    const section=tSection(group.toLowerCase(),t('OHNE PLATZIERUNG'),t('Klasse ')+group[0]+t(' · Trostrunde'));
+    const list=h('div',null,'matchlist');
+    for(const fixture of matches)list.append(game(fixture,name));
+    section.append(list);children.push(section);
   }
   for(const section of children){
     for(const detail of section.querySelectorAll('details[data-disclosure]')){
