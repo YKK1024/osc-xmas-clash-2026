@@ -15,7 +15,7 @@ export function roundRobin(group, slots) {
   }
   return items;
 }
-export function score(input) {
+export function score(input, { allowEarlyFinish = false } = {}) {
   if(!Array.isArray(input)||input.length!==3) throw Error('HD, MX 1 und MX 2 erwartet.');
   let ml=0,mr=0,sl=0,sr=0,pl=0,pr=0;
   let entered=0;
@@ -37,7 +37,9 @@ export function score(input) {
     if(Math.max(al,ar)!==2) throw Error('Es fehlen Sätze bis zum zweiten Satzgewinn.');
     al>ar?ml++:mr++;sl+=al;sr+=ar;entered++;
   }
-  return {ml,mr,sl,sr,pl,pr,entered,complete:entered===3,winner:entered<3?null:ml>mr?'home':'away'};
+  const earlyFinish=allowEarlyFinish&&entered===2&&!input[2]&&(ml===2||mr===2);
+  const complete=entered===3||earlyFinish;
+  return {ml,mr,sl,sr,pl,pr,entered,earlyFinish,complete,winner:!complete?null:ml>mr?'home':'away'};
 }
 function buckets(list,compare){
   const sorted=[...list].sort(compare),out=[];
@@ -93,7 +95,8 @@ export function model(d){
         if(m.isBye) throw Error('Für ein Freilos gibt es kein Ergebnis.');
         if(!playable) throw Error('Teams stehen noch nicht fest.');
         if(result.teams?.[0]!==m.home||result.teams?.[1]!==m.away) throw Error('Team-IDs/Reihenfolge passen nicht zur Begegnung.');
-        m.score=score(result.sets);m.sets=result.sets;
+        const allowEarlyFinish=/^(?:B-)?(?:HF[12]|FIN)$/.test(m.id);
+        m.score=score(result.sets,{allowEarlyFinish});m.sets=result.sets;
       }catch(e){bad.push(m.id+': '+e.message);m.error=true;}
     }
     out.matches.push(m);return m;

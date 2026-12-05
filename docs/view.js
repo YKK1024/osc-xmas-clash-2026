@@ -1,4 +1,4 @@
-import {model} from './engine.js?v=consolation';
+import {model} from './engine.js?v=early-ko';
 const root=document.querySelector('#output'), status=document.querySelector('#status');
 const english={
   "Klasse A · Gruppe A1": "Class A · Group A1",
@@ -15,6 +15,7 @@ const english={
   "Ergebnis wird geprüft": "Result under review",
   "Satzstände": "Set scores",
   "Zwischenstand": "In progress",
+  "Entfällt": "Skipped",
   "Herrendoppel": "Men’s doubles",
   " · Trostrunde": " · Consolation",
   "OHNE PLATZIERUNG": "NO PLACEMENTS",
@@ -114,7 +115,8 @@ function game(m,name){
     const sets=h('dl',null,'set-scores');
     sets.setAttribute('aria-label',t('Satzstände'));
     for(const [index,label] of [[1,'Mixed 1'],[0,t('Herrendoppel')],[2,'Mixed 2']]){
-      sets.append(h('dt',label),h('dd',m.sets?.[index]||'—'));
+      const value=index===2&&z?.earlyFinish?t('Entfällt'):m.sets?.[index]||'—';
+      sets.append(h('dt',label),h('dd',value));
     }
     x.append(sets);
   }

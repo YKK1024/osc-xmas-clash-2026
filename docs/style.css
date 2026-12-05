@@ -79,3 +79,5 @@
 }
 .score-progress { margin:.4rem 0 0; font-size:.8rem; }
 .score-progress + .set-scores { margin-top:.15rem; }
+
+.rule-exception { color:#a51d23; }
