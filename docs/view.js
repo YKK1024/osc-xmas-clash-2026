@@ -1,4 +1,4 @@
-import {model} from './engine.js?v=consolation-walkovers';
+import {model} from './engine.js?v=bronze-override';
 const root=document.querySelector('#output'), status=document.querySelector('#status');
 const english={
   "Klasse A · Gruppe A1": "Class A · Group A1",

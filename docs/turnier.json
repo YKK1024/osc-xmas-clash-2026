@@ -379,9 +379,12 @@
       ]
     }
   },
-  "updatedAt": "2026-12-05T17:38:19.671Z",
+  "updatedAt": "2026-12-05T17:40:38.996Z",
   "consolation": true,
   "consolationWithdrawals": {
     "A-C": "a6"
+  },
+  "earlyFinishOverrides": {
+    "B-P3": true
   }
 }
