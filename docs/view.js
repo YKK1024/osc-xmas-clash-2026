@@ -1,4 +1,4 @@
-import {model} from './engine.js?v=confirmed-seeds';
+import {model} from './engine.js?v=consolation-withdrawal';
 const root=document.querySelector('#output'), status=document.querySelector('#status');
 const english={
   "Klasse A · Gruppe A1": "Class A · Group A1",
@@ -18,6 +18,8 @@ const english={
   "Entfällt": "Skipped",
   "Herrendoppel": "Men’s doubles",
   " · Trostrunde": " · Consolation",
+  "Trostrunde abgesagt.": "Consolation cancelled.",
+  " hat zurückgezogen.": " withdrew.",
   "OHNE PLATZIERUNG": "NO PLACEMENTS",
   "Team steht noch nicht fest": "Team to be confirmed",
   "Feststehende Teams werden angezeigt. Die übrigen Plätze bleiben offen, bis die Gruppenergebnisse feststehen.": "Confirmed teams are shown. Remaining spots stay open until the group results are settled.",
@@ -203,12 +205,18 @@ function draw(d){
         const additional=h('section');
         additional.id=(category+'-C').toLowerCase();
         additional.append(h('h3',t('Klasse ')+category+t(' · Trostrunde')),h('div',t('OHNE PLATZIERUNG'),'tag'));
-        if(consolation.some(fixture=>!fixture.home||!fixture.away)){
+        const cancelledBy=consolation[0].cancelledBy;
+        if(cancelledBy){
+          additional.append(h('p',t('Trostrunde abgesagt.')+' '+name(cancelledBy)+t(' hat zurückgezogen.'),'bad'));
+        }else if(consolation.some(fixture=>!fixture.home||!fixture.away)){
           additional.append(h('p',t('Feststehende Teams werden angezeigt. Die übrigen Plätze bleiben offen, bis die Gruppenergebnisse feststehen.'),'muted'));
         }
         const fixtures=h('div',null,'matchlist');
-        for(const fixture of consolation) fixtures.append(game(fixture,name));
-        additional.append(fixtures);a.append(additional);
+        for(const fixture of consolation){
+          if(!cancelledBy||fixture.score?.entered) fixtures.append(game(fixture,name));
+        }
+        if(fixtures.childElementCount)additional.append(fixtures);
+        a.append(additional);
       }
       children.push(a);continue;
     }

@@ -291,6 +291,9 @@
       ]
     }
   },
-  "updatedAt": "2026-12-05T14:57:07.507Z",
-  "consolation": true
+  "updatedAt": "2026-12-05T15:08:24.479Z",
+  "consolation": true,
+  "consolationWithdrawals": {
+    "A-C": "a6"
+  }
 }

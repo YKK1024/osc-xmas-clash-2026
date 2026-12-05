@@ -171,10 +171,16 @@ export function model(d){
       const expected=groups.every(group=>out.groups[group].ready)&&groups.reduce((sum,group)=>sum+out.groups[group].slots.length-2,0)===count;
       const slots=expected?groups.flatMap(group=>outsideTopTwo(group)??Array(out.groups[group].slots.length-2).fill(null)):[];
       const ready=slots.length===count&&slots.every(Boolean);
-      return pairs.map(([home,away],i)=>add({
-        id:id+'-'+String(i+1).padStart(2,'0'),group:id,round:i+1,
-        home:slots[home]??null,away:slots[away]??null
-      },ready));
+      const withdrawn=d.consolationWithdrawals?.[id];
+      const cancelledBy=withdrawn&&Object.hasOwn(teams,withdrawn)?withdrawn:null;
+      return pairs.map(([home,away],i)=>{
+        const idForMatch=id+'-'+String(i+1).padStart(2,'0');
+        const fixture=add({
+          id:idForMatch,group:id,round:i+1,home:slots[home]??null,away:slots[away]??null,cancelledBy
+        },ready&&(!cancelledBy||!!d.results?.[idForMatch]));
+        if(cancelledBy)fixture.playable=false;
+        return fixture;
+      });
     };
     if(sourceA.length===7)out.consolation.push(...consolation('A-C',[ 'A1','A2' ],3,[[1,2],[0,2],[0,1]]));
     if(splitB)out.consolation.push(...consolation('B-C',[ 'B1','B2' ],2,[[0,1]]));
