@@ -1,4 +1,4 @@
-import {model} from './engine.js?v=bronze-override';
+import {model} from './engine.js?v=confirmed-winner';
 const root=document.querySelector('#output'), status=document.querySelector('#status');
 const english={
   "Klasse A · Gruppe A1": "Class A · Group A1",
@@ -15,6 +15,7 @@ const english={
   "Ergebnis wird geprüft": "Result under review",
   "Satzstände": "Set scores",
   "Zwischenstand": "In progress",
+  "Sieg bestätigt, Satzstände nicht vollständig gemeldet.": "Winner confirmed. Set scores not fully reported.",
   "Entfällt": "Skipped",
   "Herrendoppel": "Men’s doubles",
   " · Trostrunde": " · Consolation",
@@ -107,7 +108,7 @@ function game(m,name){
     return x;
   }
   let v=h('div',null,'vs'), z=m.score;
-  const winner=m.walkoverWinner??m[z?.winner];
+  const winner=m.walkoverWinner??m.confirmedWinner??m[z?.winner];
   for(const [side,fallback,score] of [['home',m.homeFallback,z?.ml],['away',m.awayFallback,z?.mr]]){
     v.append(h('span',m[side]?name(m[side]):fallback?knockoutSlot(fallback):t('Team steht noch nicht fest'),winner&&m[side]===winner?'good':null),h('strong',!m.walkoverWinner&&z?.entered?score:'—'));
   }
@@ -118,7 +119,8 @@ function game(m,name){
   }
   if(m.error) x.append(h('div',t('Ergebnis wird geprüft'),'ties'));
   if(m.home&&m.away){
-    if(z?.entered&&!z.complete) x.append(h('p',t('Zwischenstand'),'muted score-progress'));
+    if(m.confirmedWinner)x.append(h('p',t('Sieg bestätigt, Satzstände nicht vollständig gemeldet.'),'muted score-progress'));
+    else if(z?.entered&&!z.complete) x.append(h('p',t('Zwischenstand'),'muted score-progress'));
     const sets=h('dl',null,'set-scores');
     sets.setAttribute('aria-label',t('Satzstände'));
     for(const [index,label] of [[1,'Mixed 1'],[0,t('Herrendoppel')],[2,'Mixed 2']]){

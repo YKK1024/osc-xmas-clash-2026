@@ -379,12 +379,21 @@
       ]
     }
   },
-  "updatedAt": "2026-12-05T17:40:38.996Z",
+  "updatedAt": "2026-12-05T18:25:02.605Z",
   "consolation": true,
   "consolationWithdrawals": {
     "A-C": "a6"
   },
   "earlyFinishOverrides": {
     "B-P3": true
+  },
+  "confirmedWinners": {
+    "P3": {
+      "teams": [
+        "a1",
+        "a2"
+      ],
+      "winner": "a2"
+    }
   }
 }

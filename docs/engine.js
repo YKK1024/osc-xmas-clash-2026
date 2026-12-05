@@ -140,8 +140,16 @@ export function model(d){
     const groups=group==='B-KO'?['B1','B2']:['A1','A2'];
     const stageComplete=groups.every(id=>out.groups[id].done);
     const m=add({id,group,home,away,homeFallback,awayFallback},stageComplete&&!!home&&!!away);
-    m.winner=m.score?.winner?m[m.score.winner]:null;
-    m.loser=m.score?.winner?m[m.score.winner==='home'?'away':'home']:null;
+    const scoredWinner=m.score?.winner?m[m.score.winner]:null;
+    const decision=d.confirmedWinners?.[id];
+    if(decision){
+      const valid=m.playable&&decision.teams?.[0]===home&&decision.teams?.[1]===away
+        &&[home,away].includes(decision.winner)&&(!scoredWinner||decision.winner===scoredWinner);
+      if(!valid)bad.push(id+': Der gemeldete Sieger passt nicht zur Begegnung oder zum Ergebnis.');
+      else if(!scoredWinner)m.confirmedWinner=decision.winner;
+    }
+    m.winner=scoredWinner??m.confirmedWinner??null;
+    m.loser=m.winner?(m.winner===home?away:home):null;
     out.knockout.push(m);return m;
   };
   const h1=k('HF1',seed('A1',1),seed('A2',2),'1. A1','2. A2');
